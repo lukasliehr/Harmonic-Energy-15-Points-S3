@@ -1,0 +1,47 @@
+name = "Harmonic15S3"
+version = "0.1.0"
+defaultTargets = ["HE", "N15", "Showcase", "Showcase_WithProofs"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "db584cd6d46c92f209a44c0f1c829460d327499d"
+
+# The linters comment on the style of the code only. Errors and the use of `sorry` are reported as always.
+# Without parallel elaboration inside a module the large computations need much less memory.
+[leanOptions]
+linter.all = false
+Elab.async = false
+
+# The statement of the main theorem, with Mathlib as its only import.
+[[lean_lib]]
+name = "Showcase"
+
+# The same statement with its proof, which imports the libraries below.
+[[lean_lib]]
+name = "Showcase_WithProofs"
+
+# The statements, the four-point bound, the way from the bound to the configuration, and the local theorem.
+[[lean_lib]]
+name = "HE"
+srcDir = "LeanCode"
+globs = ["HE.+"]
+
+# CAP and CAPNumeral: modules of Lukas Liehr's library Lean4CAP. A checker for positive definite
+# matrices of integers, positive definite polynomials on the sphere, and the reader for long numbers.
+[[lean_lib]]
+name = "CAP"
+srcDir = "LeanCode"
+globs = ["CAP.+"]
+
+[[lean_lib]]
+name = "CAPNumeral"
+srcDir = "LeanCode"
+globs = ["CAPNumeral.+"]
+
+# The proof for 15 points, with its certificates: exact data, checked by the kernel (`decide +kernel`),
+# and the theorem in the coordinates of the library.
+[[lean_lib]]
+name = "N15"
+srcDir = "Certificates"
+globs = ["N15.+"]

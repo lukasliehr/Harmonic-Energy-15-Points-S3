@@ -1,0 +1,457 @@
+\documentclass[reqno,a4paper,11pt]{amsart}
+\addtolength{\hoffset}{-1.3cm}\addtolength{\textwidth}{2.6cm}
+\addtolength{\voffset}{-1.4cm}\addtolength{\textheight}{3cm}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amsthm,amssymb,booktabs,hyperref}
+\hypersetup{hidelinks,pdftitle={The minimal harmonic energy of fifteen points on the three-sphere. The arguments of the proof}}
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Sph}{\mathbb S^3}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\nrm}[1]{\lVert #1\rVert_1}
+\newcommand{\sumq}{\mathop{\textstyle\sum\nolimits^{*}}}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\Real}{Re}
+\newcommand{\file}[1]{\nolinkurl{#1}}
+\makeatletter
+\def\lean@parts#1.#2\@nil{\detokenize{#1}\ifx\relax#2\relax\else.\allowbreak\lean@parts#2\@nil\fi}
+\newcommand{\lean}[1]{{\ttfamily\lean@parts#1.\@nil}}
+\makeatother
+\newcommand{\formal}[1]{\par\smallskip\noindent\textit{Formal statement.}\ #1\par\medskip}
+\emergencystretch=2em
+\begin{document}
+\title[Fifteen points on the three-sphere]{The minimal harmonic energy\\of fifteen points on the three-sphere\\The arguments of the proof}
+\date{}
+\begin{abstract}
+Two equilateral triangles on orthogonal great circles and nine points on the torus between these circles form the unique configuration of fifteen points on the sphere $\Sph$ with the least harmonic energy. We describe the proof that Lean verifies. A sum of squares in the inner products of four points gives a lower bound for the energy with a penalty for every inner product that does not occur in the minimizer. The kernel of Lean checks the underlying polynomial identity by evaluating it at a single point with integer coordinates. The penalty and the positivity of Gram matrices then determine all inner products up to small errors, and a local theorem completes the proof. We give complete arguments for the steps between the finite checks and name the corresponding Lean theorems.
+\end{abstract}
+\maketitle
+
+\section{The configuration and the theorem}\label{sec:theorem}
+Let $x=(x_1,\ldots,x_N)$ be $N$ distinct points of the unit sphere $\Sph\subset\R^4$. Their \emph{harmonic energy} is
+\[
+ E(x)=\sum_{i<j}\frac1{|x_i-x_j|^2}=\sum_{i<j}\frac1{2-2t_{ij}},\qquad t_{ij}=\ip{x_i}{x_j}.
+\]
+The function $|x|^{-2}$ is, up to a factor, the fundamental solution of the Laplace equation in $\R^4$. So $E$ is the electrostatic energy of $N$ unit charges.
+
+Identify $\R^4$ with $\C^2$ and let $\omega=e^{2\pi i/3}$. The configuration $X^*$ consists of the fifteen points
+\[
+ a_j=(-\omega^j,0),\qquad b_k=(0,-\omega^k),\qquad c_{jk}=\tfrac1{\sqrt2}(\omega^j,\omega^k)\qquad(j,k=0,1,2).
+\]
+The points $a_j$ and the points $b_k$ form two equilateral triangles on orthogonal great circles, and the points $c_{jk}$ lie on the torus that has the same distance from both circles.
+
+\begin{theorem}\label{thm:main}
+We have $E(X^*)=E^*$ with
+\[
+ E^*=\frac{883}{14}-\frac{27\sqrt2}{7}=57.6166048308466\ldots
+\]
+Every configuration $x$ of fifteen distinct points of $\Sph$ satisfies $E(x)\ge E^*$. Equality holds if and only if an orthogonal map and a relabelling take $X^*$ to $x$.
+\end{theorem}
+\formal{\lean{HE.Harmonic15}, with the definitions \lean{HE.energy}, \lean{HE.Congruent}, \lean{HE.UniqueMinimizer} and \lean{HE.X15}, in \file{HE/Statement.lean}; the proof is \lean{HE.harmonic15} in \file{N15/Main.lean}. The same theorem in the language of Euclidean spaces is \lean{HarmonicEnergy15.minimal_energy_15_points} in \file{Showcase_WithProofs.lean}.}
+
+Five numbers occur as inner products of distinct points of $X^*$. Here $j\ne j'$ and $k\ne k'$.
+\begin{center}
+\begin{tabular}{clcl}
+\toprule
+& Value & Pairs & Kind of the pairs\\
+\midrule
+$v_1$ & $-\sqrt2/2$ & 18 & $a_j,c_{jk}$ and $b_k,c_{jk}$\\
+$v_2$ & $-1/2$ & 24 & $a_j,a_{j'}$ and $b_k,b_{k'}$ and $c_{jk},c_{j'k'}$\\
+$v_3$ & $0$ & 9 & $a_j,b_k$\\
+$v_4$ & $1/4$ & 18 & $c_{jk},c_{jk'}$ and $c_{jk},c_{j'k}$\\
+$v_5$ & $\sqrt2/4$ & 36 & $a_j,c_{j'k}$ and $b_k,c_{jk'}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The sum of $1/(2-2t)$ over the $105$ pairs is $E^*$. All these facts are identities between numbers $a+b\sqrt2+c\sqrt3+d\sqrt6$ with rational $a,b,c,d$, and Lean checks them with integer coefficients.
+\formal{\lean{HE.gram15}, \lean{HE.onSphere15}, \lean{HE.injective15} and \lean{HE.energy15} in \file{N15/Endgame.lean}, from the tables in \file{N15/Exact.lean}.}
+
+\subsection*{The structure of the proof} Let
+\begin{equation}\label{pen}
+ W(t)=\prod_{a=1}^5(t-v_a)^2 .
+\end{equation}
+\begin{enumerate}
+\item[(1)] Sections \ref{sec:four} and \ref{sec:point} prove, for every configuration of fifteen distinct points,
+\begin{equation}\label{bound}
+ E(x)\ \ge\ B+\tfrac18\sum_{i<j}W(t_{ij}),\qquad B=57.61660483084648576466 .
+\end{equation}
+The number $B$ is smaller than $E^*$ by less than $1.5\cdot10^{-13}$.
+\item[(2)] Let $E(x)\le E^*$. Then the sum in \eqref{bound} is at most $\xi=2.4\cdot10^{-11}$. So every inner product is close to one of the values $v_1,\ldots,v_5$. We call the index of this value the \emph{colour} of the pair (Section \ref{sec:colours}).
+\item[(3)] The Gram matrix of points of $\R^4$ is positive semidefinite and has rank at most four. These conditions determine the colours of all pairs: up to a relabelling they are the colours of $X^*$ (Section \ref{sec:frames}).
+\item[(4)] A local theorem says that $X^*$ is the unique minimizer among the configurations with inner products close to those of $X^*$ (Section \ref{sec:local}).
+\end{enumerate}
+In \eqref{pen} the irrational numbers $v_1$ and $v_5$ are replaced by multiples of $2^{-100}$. We do not mention this again; the error is part of the estimates in Lean.
+
+Several steps contain finite checks. They are computations with natural numbers and integers that the kernel of Lean carries out itself. No compiled program and no floating-point number is part of the proof, and the proof uses only the three standard axioms of Lean (\lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}).
+\formal{\lean{HE.PenaltyBound} in \file{HE/Final.lean} is the inequality \eqref{bound}, and \lean{HE.FP.N15.penaltyBound} in \file{N15/Bound.lean} proves it. The steps (2) to (4) are \lean{HE.harmonic15_of} in \file{N15/Endgame.lean}.}
+
+\section{The four-point bound}\label{sec:four}
+\subsection{Polynomials in the inner products of four points}
+Let $t_{01}$, $t_{02}$, $t_{03}$, $t_{12}$, $t_{13}$, $t_{23}$ be six variables, one for every pair of the indices $0,1,2,3$, and put $t_{qp}=t_{pq}$ and $t_{pp}=1$. An ordered choice $(i_0,i_1,i_2,i_3)$ of four distinct points of a configuration gives values $t_{pq}=\ip{x_{i_p}}{x_{i_q}}$ of the variables. For a polynomial $F$ we write $\sumq F$ for the sum of the values of $F$ over all $N(N-1)(N-2)(N-3)$ ordered choices. A permutation $\sigma$ of the four indices permutes the variables. We write $\sigma F$ for the polynomial after this change of the variables. The sum $\sumq\sigma F=\sumq F$ does not change, since $\sigma$ permutes the ordered choices.
+
+We need polynomials $F$ with $\sumq F\ge0$ for every configuration. A square of a polynomial is an example. Two other kinds use the geometry.
+
+\subsection{Kernels around a pair}
+Consider the points $0$ and $1$ as fixed and the points $2$ and $3$ as variable. Write $s=t_{01}$, $(a,b)=(t_{02},t_{12})$, $(a',b')=(t_{03},t_{13})$ and $w=t_{23}$. Let
+\begin{align*}
+ c&=(1-s^2)w-aa'-bb'+s(ab'+ba'),\\
+ r&=1-s^2-a^2-b^2+2sab,\qquad r'=1-s^2-a'^2-b'^2+2sa'b',
+\end{align*}
+and define $c_0=1$, $c_1=c$, $c_{m+2}=2c\,c_{m+1}-rr'c_m$. Let $\varpi(s)$ be one of the weights $1$, $1-s^2$, $1+s$, $1-s$, and let $\varphi$ be a polynomial in three variables.
+
+\begin{lemma}\label{lem:pair}
+Let $m\ge0$. Then $\sumq P\ge0$ for the polynomial
+\begin{equation}\label{pairkernel}
+ P=\varpi(s)\Bigl((N-3)\,c_m\,\varphi(a,b,s)\,\varphi(a',b',s)+r^m\,\varphi(a,b,s)^2\Bigr).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Fix the first two points $y_0,y_1$ of the choice. Suppose first that $|s|<1$. The orthogonal complement of $y_0,y_1$ is a plane, which we identify with $\C$. For a further point $x_k$ let $\zeta_k\in\C$ be $(1-s^2)^{1/2}$ times its projection to this plane. A short computation gives $c=\Real(\zeta_k\overline{\zeta_l})$, $r=|\zeta_k|^2$ and $r'=|\zeta_l|^2$ for the pair of points $x_k,x_l$. The real parts of the powers of $\zeta_k\overline{\zeta_l}$ satisfy the recursion of the $c_m$. So $c_m=\Real(\zeta_k^m\overline{\zeta_l^m})$. If $s=\pm1$, then $c=r=r'=0$, and the same formulas hold with $\zeta_k=0$. Let $\varphi_k$ be the value of $\varphi$ for the point $x_k$. The sum of $P$ over all pairs $k\ne l$ of further points is
+\[
+ (N-3)\,\varpi(s)\Bigl(\sum_{k\ne l}\Real(\zeta_k^m\overline{\zeta_l^m})\varphi_k\varphi_l+\sum_k|\zeta_k|^{2m}\varphi_k^2\Bigr)
+ =(N-3)\,\varpi(s)\,\Bigl|\sum_k\zeta_k^m\varphi_k\Bigr|^2\ge0,
+\]
+since every $k$ occurs with $N-3$ points $l$. The sum over $y_0,y_1$ gives the assertion.
+\end{proof}
+\formal{\lean{HE.FP.pairP} in \file{HE/FourPointCore.lean}; \lean{HE.FP.exists_plane} and \lean{HE.FP.Q4_pair} in \file{HE/FourPointPair.lean}.}
+
+\subsection{Kernels for pairs of pairs}
+Let $V_0=1$, $V_1(\ell,g)=\ell$ and $V_{n+2}=\ell V_{n+1}-gV_n$. For $Y,U\in\R^4$ put
+\[
+ K_n(Y,U)=V_n\bigl(2\ip YU,\ |Y|^2|U|^2\bigr).
+\]
+If $\theta$ is the angle between $Y$ and $U$, this is $|Y|^n|U|^n\sin((n+1)\theta)/\sin\theta$.
+
+\begin{lemma}\label{lem:harmonic}
+The kernel $K_n$ is positive semidefinite on $\R^4$: $\sum_{i,j}\alpha_i\alpha_jK_n(Y_i,Y_j)\ge0$ for all vectors $Y_i$ and real numbers $\alpha_i$.
+\end{lemma}
+\begin{proof}
+The recursion shows by induction that $K_n(Y,\cdot)$ is a homogeneous harmonic polynomial of degree $n$, and that it is $2^n\ip Y\cdot^n$ plus a multiple of $|\cdot|^2$. On the homogeneous polynomials of degree $n$ in four variables let $(p,q)=p(\partial)q$. This is an inner product, because the monomials are orthogonal and $(z^\alpha,z^\alpha)=\alpha!$. Since $K_n(U,\cdot)$ is harmonic, the multiple of $|\cdot|^2$ does not contribute, and
+\[
+ \bigl(K_n(Y,\cdot),K_n(U,\cdot)\bigr)=2^n\ip Y\partial^nK_n(U,\cdot)=2^nn!\,K_n(U,Y).
+\]
+So $K_n$ is a positive multiple of a Gram matrix.
+\end{proof}
+
+Let $O_1,\ldots,O_q\subset\Z^2$ be finite sets that do not change under the exchange of the two coordinates, let $p_1,\ldots,p_q$ be polynomials in one variable, and let
+\[
+ Q(y,z;u,v)=\sum_{g,h=1}^q p_g(\ip yz)\,p_h(\ip uv)\sum_{(\alpha,\beta)\in O_g}\ \sum_{(\gamma,\delta)\in O_h}K_n(\alpha y+\beta z,\gamma u+\delta v).
+\]
+This is a polynomial in the inner products of the four points.
+
+\begin{lemma}\label{lem:level}
+Let $Q(01;23)$ be this polynomial for the points $0,1,2,3$. Then $\sumq S\ge0$ for
+\begin{equation}\label{levelkernel}
+ S=(N-2)(N-3)\,Q(01;23)+4(N-2)\,Q(01;02)+2\,Q(01;01).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Consider the sum of $Q(x_i,x_j;x_k,x_l)$ over all $i\ne j$ and $k\ne l$. By Lemma \ref{lem:harmonic} it is nonnegative. The pairs $(i,j)$ and $(k,l)$ have no point, one point or two points in common. The polynomial $Q$ does not change if the points of one pair are exchanged. So the pairs with one common point give four times the sum of $Q(x_i,x_j;x_i,x_l)$, and the equal pairs give twice the sum of $Q(x_i,x_j;x_i,x_j)$. In $\sumq$ every ordered triple occurs $N-3$ times and every ordered pair $(N-2)(N-3)$ times. Hence $\sumq S$ is $(N-2)(N-3)$ times the sum over all pairs of pairs.
+\end{proof}
+\formal{\lean{HE.FP.sV_nonneg} in \file{HE/FourPointHarmonic.lean}, \lean{HE.FP.levP} in \file{HE/FourPointCore.lean} and \lean{HE.FP.Q4_lev} in \file{HE/FourPointLevel.lean}.}
+
+\subsection{The target polynomial}\label{sec:target}
+Let $n_1,\ldots,n_5$ be the numbers $v_1,\ldots,v_5$, and let $n_6=0.36930090332031257$ (more precisely, a multiple of $2^{-54}$). There is a polynomial $H$ of degree $12$ with
+\[
+ (2-2t)\,H(t)=1-\frac{1+t}2\prod_{k=1}^6\Bigl(\frac{t-n_k}{1-n_k}\Bigr)^2,
+\]
+because the right-hand side vanishes at $t=1$. So $H(t)\le1/(2-2t)$ for $-1\le t<1$, with equality at the nodes $n_k$. The target polynomial $T$ has degree $12$ and integer coefficients. It agrees with $\kappa\,(H-\tfrac18W)$, where $\kappa$ is a rational number near $1.296\cdot10^{65}$, up to rounding errors: the absolute values of the differences of the coefficients have the sum at most $\eta=3.252$. Hence
+\begin{equation}\label{tgt}
+ T(t)\ \le\ \kappa\Bigl(\frac1{2-2t}-\tfrac18W(t)\Bigr)+\eta\qquad(-1\le t<1).
+\end{equation}
+\formal{\lean{HE.FP.tgt_le} in \file{HE/FourPointTarget.lean} and \lean{HE.FP.N15.target_ok} in \file{N15/Bound.lean}.}
+
+\subsection{The bound}
+For a polynomial $R$ let $\nrm R$ be the sum of the absolute values of its coefficients. At the inner products of points of $\Sph$ all variables lie in $[-1,1]$, so $|R|\le\nrm R$ there.
+
+\begin{proposition}\label{prop:four}
+Let $P_\nu$ be polynomials as in Lemma \ref{lem:pair}, $S_\nu$ polynomials as in Lemma \ref{lem:level}, $L_\nu$ arbitrary polynomials in the six variables, and $\lambda$ a number. Let
+\begin{equation}\label{residual}
+ R=\sum_{\sigma\in S_4}\sigma\Bigl(T(t_{01})-\lambda-\sum_\nu P_\nu-\sum_\nu S_\nu-\sum_\nu L_\nu^2\Bigr).
+\end{equation}
+Then every configuration of $N$ distinct points of $\Sph$ satisfies
+\[
+ \sum_{i\ne j}T(t_{ij})\ \ge\ N(N-1)\Bigl(\lambda-\tfrac1{24}\nrm R\Bigr).
+\]
+\end{proposition}
+\begin{proof}
+Let $F$ be the polynomial in the brackets. Then $24\sumq F=\sumq R\ge-N(N-1)(N-2)(N-3)\nrm R$. On the other hand $\sumq F\le\sumq(T(t_{01})-\lambda)$ by the Lemmas \ref{lem:pair} and \ref{lem:level}. Every ordered pair of points is the beginning of $(N-2)(N-3)$ ordered choices. So the right-hand side is $(N-2)(N-3)\bigl(\sum_{i\ne j}T(t_{ij})-N(N-1)\lambda\bigr)$. We divide by $(N-2)(N-3)$.
+\end{proof}
+
+With \eqref{tgt} we obtain for $N=15$
+\begin{equation}\label{final}
+ 2\kappa\Bigl(E(x)-\tfrac18\sum_{i<j}W(t_{ij})\Bigr)\ \ge\ 210\,\Bigl(\lambda-\tfrac1{24}\nrm R-\eta\Bigr).
+\end{equation}
+The integer $\lambda$ of the certificate satisfies $105\,\lambda/\kappa=57.616604830846633\ldots$, which agrees with $E^*$ to this accuracy. If $R$ were zero, we would obtain $E^*$ as the constant term. But the polynomials $P_\nu$, $S_\nu$, $L_\nu$ have rounded coefficients, and $R$ is not zero. Section \ref{sec:point} shows that the loss $105\nrm R/(24\kappa)$ is less than $1.5\cdot10^{-13}$, and \eqref{bound} follows.
+\formal{\lean{HE.FP.total} in \file{HE/FourPointTotal.lean}; \lean{HE.FP.target_sum_ge'} in \file{HE/FourPointMain.lean}; \lean{HE.FP.penaltyBound_of} in \file{HE/FourPointTarget.lean}.}
+
+\subsection{The certificate}
+A certificate is the list of the coefficients of $T$, of $\lambda$ and of the polynomials $\varphi$, $p_g$ and $L_\nu$. For every kind of kernel with the same $m$ and $\varpi$, or with the same $n$, there are several polynomials $\varphi$ or systems $(p_1,\ldots,p_q)$; each of them is one column of an integer matrix. The polynomials $\varphi$ are symmetric or antisymmetric in $a,b$. The polynomials $L_\nu$ have degree at most six, and they are symmetrized with a subgroup of $S_4$ and a character of this group with the values $\pm1$. All terms of \eqref{residual} have degree at most $12$.
+\begin{center}
+\begin{tabular}{llrrr}
+\toprule
+Polynomials & Types & Matrices & Columns & Integers\\
+\midrule
+$P_\nu$, Lemma \ref{lem:pair} & $m=0,1,2$ and the four weights & 11 & 47 & 1\,198\\
+$S_\nu$, Lemma \ref{lem:level} & $n=1,\ldots,7$ & 7 & 17 & 221\\
+$L_\nu^2$ & five symmetry types & 5 & 20 & 1\,790\\
+\midrule
+Total && 23 & 84 & 3\,209\\
+\bottomrule
+\end{tabular}
+\end{center}
+The numbers are the solution of a semidefinite program, rounded to integers after a multiplication by $2^{110}$. The proof does not depend on the way in which they were found.
+\formal{\lean{HE.FP.N15.C} in \file{N15/Certificate.lean}.}
+
+\section{The verification of the identity at one point}\label{sec:point}
+The polynomial $R$ of \eqref{residual} has integer coefficients and degree at most $12$ in six variables. It is symmetric, that is, $\sigma R=R$ for all $\sigma\in S_4$. We want to show that its coefficients are small. Instead of an expansion of all products we compute one value of $R$.
+
+Let $M=2^{241}$ and
+\begin{equation}\label{weights}
+ e=(e_{01},e_{02},e_{03},e_{12},e_{13},e_{23})=(133,\,63,\,126,\,2,\,18,\,124).
+\end{equation}
+We evaluate $R$ at the point $t_{pq}=M^{e_{pq}}$. A monomial $t^m=\prod t_{pq}^{m_{pq}}$ has the value $M^{s(m)}$ with $s(m)=\sum m_{pq}e_{pq}$. We call $s(m)$ the \emph{slot} of $m$. So
+\[
+ R(M^e)=\sum_w r_wM^w,\qquad r_w=\sum_{s(m)=w}R_m,
+\]
+where $R_m$ is the coefficient of $t^m$. The numbers $r_w$ are the \emph{slot sums}. The value of $R$ is an integer that the kernel of Lean computes directly from the definition \eqref{residual}. The next lemma reads the slot sums off from it.
+
+\begin{lemma}\label{lem:digits}
+Suppose that $R(M^e)=\sum_wz_wM^w$ with integers $|z_w|\le\delta$, and that $\nrm R+\delta<M$. Then $r_w=z_w$ for all $w$. In particular $|r_w|\le\delta$.
+\end{lemma}
+\begin{proof}
+The numbers $d_w=r_w-z_w$ satisfy $\sum_wd_wM^w=0$ and $|d_w|\le\nrm R+\delta<M$. Since $M$ divides $d_0$, we get $d_0=0$. We divide by $M$ and repeat the argument.
+\end{proof}
+
+A rough bound for $\nrm R$ is sufficient here. It follows from $\nrm{FG}\le\nrm F\nrm G$ and $\nrm{F+G}\le\nrm F+\nrm G$: we evaluate the formula \eqref{residual} once more, with bounds for $\nrm\cdot$ and for the degree in place of the polynomials.
+
+\subsection*{From the slot sums to the coefficients} There are $18\,564$ monomials of degree at most $12$, but the slots are smaller than $1\,600$. So a slot sum contains several coefficients, and small slot sums alone do not imply small coefficients. The symmetry of $R$ helps. The coefficients of $R$ are constant on the orbits of $S_4$ on the exponents, and there are $1\,003$ orbits of degree at most $12$. For an exponent $m$ and a slot $w$ let $\mu(m,w)$ be the number of the permutations $\sigma\in S_4$ with $s(\sigma m)=w$.
+
+\begin{lemma}\label{lem:order}
+Let $m^1,\ldots,m^n$ be representatives of all orbits of exponents of degree at most $D$. Suppose that $w_1,\ldots,w_n$ are slots and $a_1,\ldots,a_n$ positive integers such that
+\begin{align}
+ \mu(m^k,w_l)&=0\quad\text{for }k<l,\label{ord1}\\
+ \mu(m^l,w_l)\,a_l&\ge24+\sum_{k>l}\mu(m^k,w_l)\,a_k\quad\text{for all }l.\label{ord2}
+\end{align}
+Let $R$ be a symmetric polynomial of degree at most $D$ with $|r_w|\le\delta$ for all slots $w$. Then $\nrm R\le(a_1+\cdots+a_n)\,\delta$.
+\end{lemma}
+\begin{proof}
+Let $R_k$ be the coefficient of the orbit of $m^k$, let $h_k$ be the number of its elements, and $A_k=h_k|R_k|$. The orbit contains $h_k\,\mu(m^k,w)/24$ exponents with the slot $w$. Hence
+\[
+ 24\,r_w=\sum_{k=1}^n\mu(m^k,w)\,h_kR_k .
+\]
+We show $A_l\le a_l\delta$ by induction from $l=n$ down to $l=1$. For $w=w_l$ the terms with $k<l$ vanish, so
+\[
+ \mu(m^l,w_l)\,A_l\ \le\ 24\,\delta+\sum_{k>l}\mu(m^k,w_l)\,A_k\ \le\ \Bigl(24+\sum_{k>l}\mu(m^k,w_l)\,a_k\Bigr)\delta\ \le\ \mu(m^l,w_l)\,a_l\,\delta .
+\]
+By \eqref{ord2} the number $\mu(m^l,w_l)$ is positive. Finally $\nrm R=\sum_kA_k$.
+\end{proof}
+
+The weights \eqref{weights} were chosen such that an order with these properties exists. The list with $n=1\,003$ lines $(m^l,w_l,a_l)$ does not depend on the certificate, only on the degree $D=12$. The sum of the $a_l$ is $\mathcal A=1\,775\,121\,606\,102$. The kernel checks \eqref{ord1}, \eqref{ord2} and that every orbit occurs in the list.
+\formal{\lean{HE.FP.slotSum_le} in \file{HE/FourPointDigits.lean}, \lean{HE.FP.nrm_le} in \file{HE/FourPointUnique.lean}, \lean{HE.FP.resid_small} in \file{HE/FourPointMain.lean}; the list and its check are \lean{HE.FP.ord12} and \lean{HE.FP.ord12_ok} in \file{HE/FourPointOrd12.lean}.}
+
+\subsection*{The numbers} The value $R(M^e)$ is composed of integers with about $385\,000$ binary digits. In the evaluation every variable is a power of two, so a polynomial with given coefficients is a sum of shifted integers. Only the products in \eqref{pairkernel}, \eqref{levelkernel} and the squares are multiplications of long numbers. Lean shows that the digits $z_w$ exist with
+\[
+ \delta=2\,463\,714\,636\,628\,149\,681\,948\,455\,272\,965\,093\,502\,456\approx2^{131}.
+\]
+All coefficients of the certificate have the size of $2^{110}$ and are multiplied in pairs. So $\delta$ is tiny in comparison with the terms of \eqref{residual}, which are of the order of $\kappa\approx2^{216}$. With Lemma \ref{lem:order} we obtain $\nrm R\le\mathcal A\,\delta<4.38\cdot10^{51}$ and the loss
+\[
+ \frac{105\,\mathcal A\,\delta}{24\,\kappa}<1.5\cdot10^{-13}
+\]
+in \eqref{final}. This proves \eqref{bound}.
+\formal{\lean{HE.FP.N15.value_ok} and \lean{HE.FP.N15.bound_ok} in \file{N15/Value.lean}, \lean{HE.FP.N15.final_ok} and \lean{HE.FP.N15.penaltyBound} in \file{N15/Bound.lean}. The evaluation with shifts is \lean{HE.FP.value} in \file{HE/FourPointFast.lean}, and \lean{HE.FP.value_eq} in \file{HE/FourPointEval.lean} proves that it gives the value of \eqref{residual}.}
+
+\section{From the penalty to the colours}\label{sec:colours}
+From now on let $x$ be a configuration of fifteen distinct points of $\Sph$ with $E(x)\le E^*$. Since $E^*\le B+\tfrac18\xi$ for $\xi=2.4\cdot10^{-11}$, the bound \eqref{bound} gives
+\begin{equation}\label{small}
+ \sum_{i<j}W(t_{ij})\le\xi .
+\end{equation}
+
+\begin{lemma}\label{lem:cells}
+Let $-1\le t\le1$ and $W(t)\le\xi$. Then there is an index $a$ with $|t-v_a|\le\rho_a$ and $\gamma\,(t-v_a)^2\le W(t)$, where $\gamma=3.295\cdot10^{-4}$ and
+\begin{center}
+\begin{tabular}{cccccc}
+\toprule
+$a$ & $1$ & $2$ & $3$ & $4$ & $5$\\
+$\rho_a$ & $3.31\cdot10^{-5}$ & $7.45\cdot10^{-5}$ & $1.60\cdot10^{-4}$ & $2.71\cdot10^{-4}$ & $1.49\cdot10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{lemma}
+\begin{proof}
+Cut $[-1,1]$ into five intervals, one around every $v_a$. Let $t$ belong to the interval $I$ of $v_a$. Every other factor $(t-v_b)^2$ of $W(t)$ is at least the square of the distance of $v_b$ from $I$. So $W(t)\ge m_I(t-v_a)^2$ with a positive number $m_I$, and $W(t)\le\xi$ gives a first bound for $|t-v_a|$. The same argument with the small interval that belongs to this bound gives $\rho_a$ and $\gamma$.
+\end{proof}
+\formal{\lean{HE.cells_sound} in \file{HE/Penalty.lean} and \lean{HE.cells15_ok} in \file{N15/Data.lean}.}
+
+So every pair $i\ne j$ has a colour $a(i,j)\in\{1,\ldots,5\}$ with $|t_{ij}-v_{a(i,j)}|\le\rho_{a(i,j)}$. We now find a point with several neighbours of the same colour. The Chebyshev polynomials of the second kind $U_1=2t$, $U_2=4t^2-1$, $U_3=8t^3-4t$ satisfy $\sum_{i,j}U_k(t_{ij})\ge0$ for all points of $\Sph$; this is Lemma \ref{lem:harmonic} for unit vectors.
+
+\begin{lemma}\label{lem:three}
+One of the points has three neighbours of the colour $5$.
+\end{lemma}
+\begin{proof}
+Let $\psi=0.4303\,U_1+0.3742\,U_2+0.1956\,U_3$. If $|t-v_a|\le\rho_a$, then $\psi(t)\le-0.234005$ for $a\le4$ and $\psi(t)\le-0.234005+0.145097$ for $a=5$. Suppose that every point has at most two neighbours of the colour $5$. Then for every $i$
+\[
+ \sum_{j}\psi(t_{ij})\ \le\ \psi(1)-14\cdot0.234005+2\cdot0.145097\ <\ -0.22,
+\]
+because $\psi(1)=2.7656$. This contradicts $\sum_{i,j}\psi(t_{ij})\ge0$.
+\end{proof}
+\formal{\lean{HE.exists_three} in \file{HE/Penalty.lean} and \lean{HE.cheb15_ok} in \file{N15/Data.lean}.}
+
+\section{The colours of all pairs}\label{sec:frames}
+Let $x_0$ be a point with three neighbours $x_1,x_2,x_3$ of the colour $5$. We may order them such that the colours of the pairs $12$, $13$, $23$ are increasing. So there are $35$ possible \emph{types} for the colours of the six pairs of these four points. Let $G$ be the symmetric matrix of order four with the diagonal entries $1$ and the entries $v_a$ of the type, and let $\mathcal E$ be the matrix of the tolerances $\rho_a$, with zeros on the diagonal. The true Gram matrix $G_0$ of $x_0,\ldots,x_3$ satisfies $|G_0-G|\le\mathcal E$ in every entry.
+
+If there is an integer vector $z$ with $z^TGz+|z|^T\mathcal E|z|<0$, where $|z|$ has the entries $|z_i|$, then $z^TG_0z<0$. This is impossible, since $G_0$ is positive semidefinite. In this way $13$ of the $35$ types are excluded, with vectors $z$ whose entries are $\pm1$ and $\pm2$. In the other cases the four points form a basis of $\R^4$, and they determine the inner products of all further points.
+
+\begin{lemma}\label{lem:frame}
+Let $A$ be a symmetric matrix and $D>0$ with $AG=D\cdot1$. Let $\alpha_i=\sum_j|A_{ij}|$ and suppose that $D'=D-\max_i(\mathcal E\alpha)_i>0$. Then $x_0,\ldots,x_3$ is a basis of $\R^4$. Let $y,y'\in\R^4$ and $u,u',\varepsilon,\varepsilon'\in\R^4$ with $|\ip{x_i}y-u_i|\le\varepsilon_i$ and $|\ip{x_i}{y'}-u'_i|\le\varepsilon'_i$ for all $i$. Put $l=Au$. Then
+\[
+ \bigl|D\ip y{y'}-\ip l{u'}\bigr|\ \le\ \sum_i|l_i|\,\varepsilon'_i+\frac1{D'}\,\max_i\bigl((\mathcal E|l|)_i+D\varepsilon_i\bigr)\Bigl(\sum_i|(Au')_i|+\sum_i\alpha_i\varepsilon'_i\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+Let $|\cdot|_1$ and $|\cdot|_\infty$ be the norms of $\R^4$, and $G_0=G+F$. For $\mu\in\R^4$ we have $AG_0\mu=D\mu+AF\mu$ and $|AF\mu|_1\le\sum_k(\mathcal E\alpha)_k|\mu_k|$. Hence $D'|\mu|_1\le|AG_0\mu|_1$. So $G_0$ is invertible, and the four points form a basis. Write $y=\sum\mu_ix_i$ and $y'=\sum\mu'_ix_i$. Then $b=G_0\mu$ and $b'=G_0\mu'$ are the vectors of the inner products of $y$ and $y'$ with the $x_i$, and $\ip y{y'}=\ip\mu{b'}$. The inequality for $\mu'$ gives $D'|\mu'|_1\le|Ab'|_1\le\sum_i|(Au')_i|+\sum_i\alpha_i\varepsilon'_i$. Since $Gl=Du$, we have $G_0(D\mu-l)=D(b-u)-Fl$, and all entries of this vector are at most $(\mathcal E|l|)_i+D\varepsilon_i$ in absolute value. Finally
+\[
+ D\ip y{y'}-\ip l{u'}=\ip l{b'-u'}+\ip{D\mu-l}{G_0\mu'}=\ip l{b'-u'}+\ip{G_0(D\mu-l)}{\mu'} .\qedhere
+\]
+\end{proof}
+\formal{\lean{HE.Frame.imp_false} in \file{HE/FrameSound.lean}, \lean{HE.Frame.Good.product} in \file{HE/FrameReal.lean}.}
+
+\subsection*{The finite check} Consider one of the remaining $22$ types. A further point $y$ has four colours, the colours of the pairs $x_iy$. This is one of $5^4=625$ vectors. Let $u$ be the vector of the corresponding values $v_a$. By the lemma with $y'=y$, the number $u^TAu/D$ is close to $|y|^2=1$, with an explicit tolerance. This leaves a list of at most $23$ colour vectors. The lemma also shows that two points with the same colour vector would have an inner product close to $1$. This number is not close to one of the values $v_a$, so distinct points have different colour vectors. Two elements $u,u'$ of the list are \emph{compatible} if $u^TAu'/D$ is within the tolerance of one of the values $v_a$. Only compatible elements can belong to two points of the configuration, and the value $v_a$ gives a possible colour of the pair.
+
+There are eleven further points. So a list with at most ten elements is impossible. An element that is compatible with fewer than ten others does not belong to a point and is deleted. In one case the check also distinguishes whether a certain element belongs to a point or not. With these rules the $22$ types behave as follows.
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Result & Types\\
+\midrule
+The list has at most ten elements at the beginning & 13\\
+The list has at most ten elements after deletions & 5\\
+The list consists of the points of the model & 4\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the last case the four points correspond to four points of $X^*$, every element of the final list has the colours of one of the other points of $X^*$, and compatible elements have only the colour of the corresponding pair of $X^*$. The four types have the colours $(2,3,3)$, $(2,2,4)$, $(2,4,4)$ and $(4,4,4)$ for the pairs $12$, $13$, $23$.
+
+\begin{proposition}\label{prop:close}
+Let $v_{ij}$ be the inner products of the points of $X^*$. After a relabelling of the points of $x$ we have $|t_{ij}-v_{ij}|\le\rho_{a(i,j)}$ for all $i\ne j$, where $a(i,j)$ is the colour of the pair $i,j$ in $X^*$, and
+\begin{equation}\label{close}
+ \sum_{i\ne j}(t_{ij}-v_{ij})^2\ \le\ \frac{2\,\xi}\gamma\ <\ 1.457\cdot10^{-7}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+The finite check shows that every pair of points of $x$ has the colour of the corresponding pair of $X^*$. This includes the pairs with one of the points $x_0,\ldots,x_3$, because the colour vectors agree. The map to the points of $X^*$ is injective, hence a relabelling. The second statement follows from \eqref{small} and Lemma \ref{lem:cells}.
+\end{proof}
+\formal{\lean{HE.Frame.found_of} in \file{HE/FrameSound.lean}, the five checks \lean{HE.Frame.check15_4_0} to \lean{HE.Frame.check15_4_4} in \file{N15/Colours.lean}, and \lean{HE.close_model} in \file{HE/CloseModel.lean}. In these files the colours are numbered from $0$ to $4$, and all numbers are integers with the scale $2^{24}$.}
+
+\section{The local theorem}\label{sec:local}
+We write configurations of $N$ points as matrices with $N$ rows and four columns. The rows are the points, so $XX^T$ is the Gram matrix. Let $|M|$ be the Euclidean norm of a matrix. We use $|MM'|\le|M||M'|$ and $|\tr(M^TM')|\le|M||M'|$.
+
+Let $X$ be a configuration of $N$ distinct points of $\Sph$ with the inner products $v_{ij}$. Suppose that there is a symmetric matrix $\Omega$ with
+\begin{equation}\label{critical}
+ \Omega_{ij}=\frac1{2(1-v_{ij})^2}\quad(i\ne j),\qquad\Omega X=0 .
+\end{equation}
+The second condition determines the diagonal of $\Omega$. It says that $X$ is a critical point of the energy. Suppose further that $C=X^TX$ is invertible and let $\hat X=XC^{-1}$, so that $\hat X^TX=1$.
+
+\begin{theorem}\label{thm:local}
+Let $Y$ be a configuration of $N$ distinct points of $\Sph$ with the inner products $t_{ij}$, and let $\Delta=YY^T-XX^T$. Let $\beta_{ij}=\beta_{ji}$ be numbers in $[0,\beta]$ with
+\begin{equation}\label{weightsb}
+ 4\,\beta_{ij}\,(1-v_{ij})^2\,(1-t_{ij})\le1\qquad(i\ne j).
+\end{equation}
+Let $0<\nu<1$, $k\ge0$ and $\Lambda>0$ be such that for all matrices $V$ with $N$ rows and four columns
+\begin{equation}\label{form}
+ \tfrac12\tr(\Omega VV^T)+(1-\nu)\sum_{i,j}\beta_{ij}\,(XV^T+VX^T)_{ij}^2+k\,\bigl|\hat X^TV-V^T\hat X\bigr|^2\ \ge\ \Lambda\,|V|^2 .
+\end{equation}
+Let $P_0\ge|\hat X|^2|\Delta|^2$, let $\tau\in[0,\tfrac12]$ with $4|\hat X|^2P_0\le\tau^2$, and suppose that
+\begin{equation}\label{smallness}
+ |\Omega|\,\tau+\frac{4\beta P_0}\nu<\Lambda .
+\end{equation}
+Then $E(Y)\ge E(X)$. If $E(Y)=E(X)$, then $Y=XA$ with an orthogonal matrix $A$.
+\end{theorem}
+\begin{proof}
+\emph{The energy.} For $t,v<1$ we have
+\[
+ \frac1{2(1-t)}-\frac1{2(1-v)}=\frac{t-v}{2(1-v)^2}+\frac{(t-v)^2}{2(1-v)^2(1-t)} .
+\]
+By \eqref{weightsb} the last term is at least $2\beta_{ij}(t-v)^2$ for $t=t_{ij}$, $v=v_{ij}$. The diagonal of $\Delta$ is zero. So the sum over all pairs gives
+\begin{equation}\label{taylor}
+ E(Y)-E(X)\ \ge\ \tfrac12\tr(\Omega\Delta)+\sum_{i,j}\beta_{ij}\Delta_{ij}^2 .
+\end{equation}
+
+\emph{The decomposition.} Let
+\[
+ A=\hat X^TY,\quad Z=Y-XA,\quad S=AA^T-1,\quad U=ZA^T,\quad V=U+\tfrac12XS .
+\]
+Then $\hat X^TZ=A-A=0$, and so $X^TZ=C\hat X^TZ=0$. A direct computation gives
+\begin{equation}\label{delta}
+ \Delta=XV^T+VX^T+ZZ^T .
+\end{equation}
+Indeed $YY^T=ZZ^T+XAZ^T+ZA^TX^T+X(1+S)X^T$. Moreover $\hat X^TV=\tfrac12S$ is a symmetric matrix, so the last term on the left-hand side of \eqref{form} is zero for this $V$.
+
+\emph{The size of $V$ and $Z$.} From \eqref{delta} we get $\Delta\hat X=U+XS$. The matrices $U$ and $XS$ are orthogonal, since $X^TU=0$. Hence
+\[
+ |V|^2=|U|^2+\tfrac14|XS|^2\le|U|^2+|XS|^2=|\Delta\hat X|^2\le P_0 .
+\]
+From $S=2\hat X^TV$ we get $|S|^2\le4|\hat X|^2|V|^2\le\tau^2$. The matrix $T=A^TA-1$ has the same norm as $S$, because $\tr((A^TA)^2)=\tr((AA^T)^2)$. So $|U|^2=\tr(Z(1+T)Z^T)\ge(1-\tau)|Z|^2\ge\tfrac12|Z|^2$ and
+\[
+ |Z|^2\le2|U|^2\le2|V|^2\le2P_0 .
+\]
+
+\emph{The linear terms.} Since $\Omega X=0$, we have $\tr(\Omega\Delta)=\tr(\Omega ZZ^T)$ and $\tr(\Omega VV^T)=\tr(\Omega UU^T)=\tr(\Omega ZZ^T)+\tr(\Omega ZTZ^T)$. The last number is at most $|\Omega|\,\tau\,|Z|^2\le2|\Omega|\,\tau\,|V|^2$ in absolute value. So
+\[
+ \tfrac12\tr(\Omega\Delta)\ \ge\ \tfrac12\tr(\Omega VV^T)-|\Omega|\,\tau\,|V|^2 .
+\]
+
+\emph{The quadratic terms.} For real numbers $p,q$ we have $(p+q)^2\ge(1-\nu)p^2-q^2/\nu$. With \eqref{delta} this gives
+\[
+ \sum_{i,j}\beta_{ij}\Delta_{ij}^2\ \ge\ (1-\nu)\sum_{i,j}\beta_{ij}(XV^T+VX^T)_{ij}^2-\frac\beta\nu|ZZ^T|^2 ,\qquad|ZZ^T|^2\le|Z|^4\le4P_0|V|^2 .
+\]
+
+Together with \eqref{taylor} and \eqref{form} we obtain $E(Y)-E(X)\ge(\Lambda-|\Omega|\tau-4\beta P_0/\nu)|V|^2\ge0$. If $E(Y)=E(X)$, then $V=0$ by \eqref{smallness}. So $Z=0$ and $S=0$, that is, $Y=XA$ and $AA^T=1$.
+\end{proof}
+\formal{\lean{HE.Local.local_core} in \file{HE/LocalAlgebra.lean}, \lean{HE.Local.pair_ge} and \lean{HE.Local.local_min} in \file{HE/LocalApprox.lean}.}
+
+\subsection*{The application to fifteen points} For $X=X^*$ the matrix $X^TX$ is $\tfrac{15}4$ times the unit matrix, so $\hat X=\tfrac4{15}X$ and $|\hat X|^2=\tfrac{16}{15}$. The entries of $\Omega$ are numbers $p+q\sqrt2$ with rational $p,q$. The diagonal entries are $(-5960+2997\sqrt2)/882$ for the six points $a_j,b_k$ and $(-4496+1998\sqrt2)/882$ for the nine points $c_{jk}$. The identity $\Omega X=0$ is a finite list of identities between integers.
+\formal{\lean{HE.inv15_ok}, \lean{HE.crit15_ok} and \lean{HE.dual15_ok} in \file{N15/Exact.lean}.}
+
+The numbers $\beta_{ij}$ depend only on the colour of the pair, and Proposition \ref{prop:close} gives the lower bound for $t_{ij}$ that is needed for \eqref{weightsb}. On the diagonal, where $\Delta_{ii}=0$, we can take any weight; we choose $\beta$.
+\begin{center}
+\begin{tabular}{ccccccc}
+\toprule
+colour & $1$ & $2$ & $3$ & $4$ & $5$ & diagonal\\
+$\beta_{ij}$ & $0.0501$ & $0.0740$ & $0.2498$ & $0.5922$ & $0.9251$ & $5.107$\\
+\bottomrule
+\end{tabular}
+\end{center}
+With $\nu=\tfrac1{50}$ and $k\approx5$ the inequality \eqref{form} holds with $\Lambda=0.1566$.
+
+It is an inequality for a quadratic form in the $60$ entries of $V$. We replace $X$, $\hat X$, $\Omega$ by rational numbers with the denominators $2^{18}$, $2^{18}$ and $2^{47}$. The form minus $0.15667\,|V|^2$ then belongs to a symmetric integer matrix $G$ of order $60$. The certificate is an integer lower triangular matrix $L$ such that $G-LL^T$ has entries of absolute value at most $2^{25}$ outside the diagonal and larger than $59\cdot2^{25}$ on the diagonal. So $G-LL^T$ is strictly diagonally dominant, and $G$ is positive definite \cite{l4c}. The rounding of $X$, $\hat X$ and $\Omega$ is compensated by the difference between $0.15667$ and $0.1566$ and by a factor $1-\tfrac1{1000}$ of the quadratic terms.
+\formal{\lean{HE.form15_ok} and \lean{HE.psd15_ok} in \file{N15/Data.lean}; \lean{HE.Form.form_nonneg} in \file{HE/FormCheck.lean}, \lean{HE.Local.form_approx} in \file{HE/LocalApprox.lean}, and \lean{CAP.PSD.check_sound} in \file{CAP/PSD/Sound.lean}.}
+
+\begin{proof}[Proof of Theorem \ref{thm:main}]
+We have $E(X^*)=E^*$ by Section \ref{sec:theorem}. Let $x$ be a configuration of fifteen distinct points. If $E(x)>E^*$, there is nothing to show. Otherwise we relabel the points as in Proposition \ref{prop:close}. By \eqref{close} the number $P_0=1.556\cdot10^{-7}$ satisfies $|\hat X|^2|\Delta|^2\le P_0$. We take $\tau=8.15\cdot10^{-4}$. Since $|\Omega|<13.95$, the left-hand side of \eqref{smallness} is less than $0.012$, and $\Lambda=0.1566$. Theorem \ref{thm:local} gives $E(x)\ge E^*$, with equality only if $x$ arises from $X^*$ by an orthogonal map and a relabelling. Conversely, these operations do not change the energy.
+\end{proof}
+\formal{\lean{HE.num15_ok} in \file{N15/Data.lean} checks the inequalities between the numbers; \lean{HE.unique_of} in \file{HE/Final.lean} combines the steps, and \lean{HE.harmonic15_of} in \file{N15/Endgame.lean} applies it.}
+
+\section{Relation to the original proof}\label{sec:differences}
+Theorem \ref{thm:main} and its first proof are due to Lukas Liehr \cite{liehr}. The central idea comes from this proof: one certificate for a four-point bound proves the lower bound for all configurations and contains a penalty that leads to the minimizer. We also use from it the configuration, the minorant $H$, the kernels around a pair (Lemma \ref{lem:pair}), the kernels for pairs of pairs, the squares with symmetry types, and the principle of a local theorem with the quadratic form \eqref{form}. Semidefinite bounds with several points go back to Bachoc and Vallentin \cite{bv}; Cohn and Woo used them for energies \cite{cw}, and de Laat, Machado, de Oliveira Filho and Vallentin studied bounds with more than three points \cite{dlmov}. The proof verified here differs from the original one in the following points.
+\begin{itemize}
+\item \emph{The certificate.} The certificate was computed anew. The original one has $42$ kernels and five families of squares with $2\,717$ integers. Its penalty is $4(1-t^2)W(t)$, and it contains two further sums of squares, one for the points and one for the pairs of the configuration. Our bound \eqref{bound} contains only the penalty $\tfrac18W$. Of the kernels for pairs of pairs we need only the simplest type, for which Lemma \ref{lem:harmonic} is sufficient; the original proof uses hermitian forms and quaternions for a larger family.
+\item \emph{The verification of the identity.} The original program evaluates the polynomial \eqref{residual} at $1\,003$ rational points and bounds it on the cube $[-1,1]^6$ with the interpolation formula of Newton. Here one value at a point with very large integer coordinates replaces them. The $1\,003$ orbits of exponents appear in Lemma \ref{lem:order}, which does not depend on the certificate.
+\item \emph{From the bound to the colours.} In the original proof the two additional sums of squares determine the number of the neighbours of every colour and the number of common neighbours, and a combinatorial argument identifies the graph. Here a finite check of $35$ types of four points replaces this argument.
+\item \emph{The local theorem.} The original proof moves $Y$ close to $X$ with an orthogonal map from the polar decomposition, and it proves the inequality \eqref{form} with interval arithmetic. The proof of Theorem \ref{thm:local} works with the matrix $A=\hat X^TY$ directly and needs no polar decomposition, and the inequality is checked with integers.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{bv} C. Bachoc and F. Vallentin, New upper bounds for kissing numbers from semidefinite programming, \emph{J. Amer. Math. Soc.} \textbf{21} (2008), 909--924.
+\bibitem{cw} H. Cohn and J. Woo, Three-point bounds for energy minimization, \emph{J. Amer. Math. Soc.} \textbf{25} (2012), 929--958. \href{https://arxiv.org/abs/1103.0485}{arXiv:1103.0485}.
+\bibitem{dlmov} D. de Laat, F. C. Machado, F. M. de Oliveira Filho and F. Vallentin, $k$-point semidefinite programming bounds for equiangular lines, \emph{Math. Program.} \textbf{194} (2022), 533--567.
+\bibitem{liehr} L. Liehr, \emph{HarmonicEnergy}, case of fifteen points, December 2026, revision \texttt{dd7c50a}. \url{https://github.com/lukasliehr/HarmonicEnergy}.
+\bibitem{l4c} L. Liehr, \emph{Lean4CAP}, a library for computer-assisted proofs in Lean, revision \texttt{6fd1338}. We use its checker for positive definite integer matrices, its positive definite polynomials on the sphere, and its reader for long numbers.
+\end{thebibliography}
+\end{document}

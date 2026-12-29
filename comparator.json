@@ -1,0 +1,23 @@
+{
+  "challenge_module": "Showcase",
+  "solution_module": "Showcase_WithProofs",
+  "theorem_names": [
+    "HarmonicEnergy15.minimal_energy_15_points"
+  ],
+  "definition_names": [
+    "HarmonicEnergy15.Point",
+    "HarmonicEnergy15.IsConfiguration",
+    "HarmonicEnergy15.energy",
+    "HarmonicEnergy15.Congruent",
+    "HarmonicEnergy15.IsUniqueMinimizer",
+    "HarmonicEnergy15.c",
+    "HarmonicEnergy15.s",
+    "HarmonicEnergy15.X"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
